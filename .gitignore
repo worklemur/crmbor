@@ -1,0 +1,52 @@
+# секреты и локальная конфигурация
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+.eggs/
+*.egg-info/
+pip-wheel-metadata/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.hypothesis/
+
+# Node / фронт (сборка подтягивается в Docker из исходников)
+web/node_modules/
+web/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# редакторы и ОС
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# локальные оверрайды Docker (не обязательны для клона)
+docker-compose.override.yml
+
+# прочий мусор в корне при разработке
+*.log
+
+
+example.txt
+tz.txt
+Untitled
