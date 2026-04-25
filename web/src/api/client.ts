@@ -76,6 +76,69 @@ export type AdminUser = {
   telegram_id: number;
   username: string | null;
   open_tickets_count: number;
+  first_start_payload?: string | null;
+  first_channel_id?: number | null;
+};
+
+export type TrafficChannel = {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type MeetingSlot = {
+  id: number;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  staff_user_id: number | null;
+  status: string;
+  booked: number;
+};
+
+export type SlotBulkResult = {
+  created: number;
+  skipped: number;
+  slot_ids: number[];
+};
+
+export type BookingAdminRow = {
+  id: number;
+  slot_id: number;
+  user_id: number;
+  telegram_id: number;
+  username: string | null;
+  lead_session_id: number | null;
+  status: string;
+  created_at: string | null;
+  slot_starts_at: string | null;
+  slot_ends_at: string | null;
+  slot_status: string | null;
+};
+
+export type BookingsListResponse = {
+  items: BookingAdminRow[];
+  total: number;
+  skip: number;
+  limit: number;
+};
+
+export type ScenarioNode = {
+  node_key: string;
+  type: string;
+  payload: Record<string, unknown>;
+  sort_order: number;
+};
+
+export type ScenarioDetail = {
+  id: number;
+  name: string;
+  is_default?: boolean;
+  is_active?: boolean;
+  nodes: ScenarioNode[];
 };
 
 export type AdminUserListResponse = {
@@ -85,9 +148,30 @@ export type AdminUserListResponse = {
   limit: number;
 };
 
+export type FunnelSessionSnapshot = {
+  id: number;
+  scenario_id: number;
+  scenario_name: string | null;
+  current_node_key: string;
+  context: Record<string, unknown>;
+  channel_id: number | null;
+  channel_code: string | null;
+  channel_name: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  completed_at: string | null;
+};
+
+export type UserFunnelSnapshot = {
+  first_channel: { id: number; code: string; name: string } | null;
+  active_session: FunnelSessionSnapshot | null;
+  recent_sessions: FunnelSessionSnapshot[];
+};
+
 export type AdminUserDetailResponse = {
   user: AdminUser;
   tickets: Ticket[];
+  funnel?: UserFunnelSnapshot;
 };
 
 export type TimelineItem = {
@@ -117,6 +201,11 @@ export type AdminDashboard = {
   tickets_total: number;
   tickets_by_status: Record<string, number>;
   tickets_by_status_view?: Record<string, number>;
+  funnel?: {
+    active_lead_sessions: number;
+    by_current_node: Record<string, number>;
+    active_by_channel: { id: number; code: string; name: string; active_leads: number }[];
+  };
   last_24h: {
     admin_events: number;
     raw_messages: number;

@@ -9,6 +9,10 @@ import TicketDetailPage from "./pages/TicketDetailPage";
 import TicketsListPage from "./pages/TicketsListPage";
 import UserDetailPage from "./pages/UserDetailPage";
 import UsersListPage from "./pages/UsersListPage";
+import ChannelsPage from "./pages/ChannelsPage";
+import CalendarPage from "./pages/CalendarPage";
+import FunnelPage from "./pages/FunnelPage";
+import BookingsPage from "./pages/BookingsPage";
 import { getToken } from "./api/client";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -37,6 +41,10 @@ export default function App() {
           <Route path="/users/:id" element={<UserDetailPage />} />
           <Route path="/activity" element={<ActivityPage />} />
           <Route path="/bot-log" element={<BotLogPage />} />
+          <Route path="/channels" element={<ChannelsPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/bookings" element={<BookingsPage />} />
+          <Route path="/funnel" element={<FunnelPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -13,7 +13,9 @@ from app.db.session import Base
 
 # noqa: F401 - register models on metadata
 from app.db.models import audit  # noqa: F401
+from app.db.models import funnel  # noqa: F401
 from app.db.models import ticket  # noqa: F401
+from app.db.models import traffic_channel  # noqa: F401
 from app.db.models import user  # noqa: F401
 
 config = context.config

@@ -8,6 +8,7 @@ from aiogram.enums import ParseMode
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.bot.callbacks import router as callbacks_router
+from app.bot.funnel_callbacks import router as funnel_callbacks_router
 from app.bot.handlers import router as handlers_router
 from app.bot.middleware import InjectMiddleware
 from app.config import Settings
@@ -30,6 +31,7 @@ def build_dispatcher(
             http_client=http_client,
         )
     )
+    dp.include_router(funnel_callbacks_router)
     dp.include_router(callbacks_router)
     dp.include_router(handlers_router)
     return dp

@@ -41,7 +41,86 @@ export default function UserDetailPage() {
               <dt className="text-zinc-500">Открытых заявок (счётчик)</dt>
               <dd>{q.data.user.open_tickets_count}</dd>
             </div>
+            <div>
+              <dt className="text-zinc-500">Первый /start payload</dt>
+              <dd className="font-mono text-xs">
+                {q.data.user.first_start_payload ?? "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-zinc-500">Канал первого захода</dt>
+              <dd>
+                {q.data.funnel?.first_channel ? (
+                  <span>
+                    <span className="font-mono">{q.data.funnel.first_channel.code}</span> —{" "}
+                    {q.data.funnel.first_channel.name}{" "}
+                    <span className="text-zinc-400">#{q.data.funnel.first_channel.id}</span>
+                  </span>
+                ) : q.data.user.first_channel_id != null ? (
+                  <span>id {q.data.user.first_channel_id} (канал не найден)</span>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
           </dl>
+
+          {q.data.funnel && (
+            <div className="mt-8 rounded-xl border border-stone-200 bg-stone-50/50 p-4">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-600">Воронка</h2>
+              {q.data.funnel.active_session ? (
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div>
+                    <dt className="text-zinc-500">Активная сессия</dt>
+                    <dd className="font-mono">#{q.data.funnel.active_session.id}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-zinc-500">Сценарий</dt>
+                    <dd>
+                      {q.data.funnel.active_session.scenario_name ?? "—"}{" "}
+                      <span className="text-zinc-400">#{q.data.funnel.active_session.scenario_id}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-zinc-500">Текущий шаг (node_key)</dt>
+                    <dd className="font-mono">{q.data.funnel.active_session.current_node_key}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-zinc-500">Канал сессии</dt>
+                    <dd>
+                      {q.data.funnel.active_session.channel_code
+                        ? `${q.data.funnel.active_session.channel_code} — ${q.data.funnel.active_session.channel_name ?? ""}`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-zinc-500">Ответы (context)</dt>
+                    <dd>
+                      <pre className="mt-1 max-h-40 overflow-auto rounded bg-white p-2 text-xs">
+                        {JSON.stringify(q.data.funnel.active_session.context, null, 2)}
+                      </pre>
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="mt-2 text-sm text-zinc-500">Нет активной сессии воронки.</p>
+              )}
+              {q.data.funnel.recent_sessions.length > 0 && (
+                <details className="mt-4 text-sm">
+                  <summary className="cursor-pointer text-zinc-600">История сессий ({q.data.funnel.recent_sessions.length})</summary>
+                  <ul className="mt-2 space-y-2 font-mono text-xs text-zinc-700">
+                    {q.data.funnel.recent_sessions.map((s) => (
+                      <li key={s.id}>
+                        #{s.id} {s.scenario_name ?? ""} step={s.current_node_key}
+                        {s.completed_at ? ` завершена ${s.completed_at}` : " активна"}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+
           <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-500">
             Последние заявки
           </h2>

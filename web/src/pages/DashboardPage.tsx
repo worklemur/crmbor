@@ -34,6 +34,52 @@ export default function DashboardPage() {
           <Link to="/bot-log" className="block rounded-2xl transition hover:ring-2 hover:ring-stone-300">
             <StatCard label="Действий бота 24ч" value={q.data.last_24h.bot_events} sub="bot_events" />
           </Link>
+          {q.data.funnel && (
+            <Link to="/funnel" className="block rounded-2xl transition hover:ring-2 hover:ring-stone-300">
+              <StatCard label="Активных воронок" value={q.data.funnel.active_lead_sessions} sub="lead_sessions" />
+            </Link>
+          )}
+        </div>
+      )}
+
+      {q.data?.funnel && (
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Воронка по шагу</h2>
+            <p className="mt-1 text-xs text-zinc-400">Активные сессии (не завершены)</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              {Object.entries(q.data.funnel.by_current_node).map(([k, v]) => (
+                <li key={k} className="flex justify-between border-b border-zinc-50 py-1 last:border-0">
+                  <span className="font-mono text-zinc-700">{k}</span>
+                  <span className="font-mono text-zinc-900">{v}</span>
+                </li>
+              ))}
+            </ul>
+            {Object.keys(q.data.funnel.by_current_node).length === 0 && (
+              <p className="mt-2 text-sm text-zinc-500">Нет активных сессий.</p>
+            )}
+          </div>
+          <Link to="/channels" className="block rounded-2xl transition hover:ring-2 hover:ring-stone-300">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Воронка по каналу</h2>
+              <p className="mt-1 text-xs text-zinc-400">Активные лиды с привязкой к каналу</p>
+              <ul className="mt-4 space-y-2 text-sm">
+                {q.data.funnel.active_by_channel
+                  .filter((c) => c.active_leads > 0)
+                  .map((c) => (
+                    <li key={c.id} className="flex justify-between border-b border-zinc-50 py-1 last:border-0">
+                      <span className="text-zinc-700">
+                        <span className="font-mono">{c.code}</span> {c.name}
+                      </span>
+                      <span className="font-mono text-zinc-900">{c.active_leads}</span>
+                    </li>
+                  ))}
+              </ul>
+              {q.data.funnel.active_by_channel.every((c) => c.active_leads === 0) && (
+                <p className="mt-2 text-sm text-zinc-500">Нет активных лидов по каналам.</p>
+              )}
+            </div>
+          </Link>
         </div>
       )}
 

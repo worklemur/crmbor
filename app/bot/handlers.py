@@ -15,7 +15,7 @@ from app.bot.keyboards import my_tickets_inline_keyboard, ticket_actions_markup
 from app.bot.throttle import ticket_creation_throttle
 from app.config import Settings
 from app.mongo.repository import RawMessageRepository
-from app.services import ticket_service
+from app.services import funnel_service, ticket_service
 from app.services.ticket_service import TicketNotFoundError
 
 router = Router()
@@ -58,29 +58,46 @@ async def cmd_start(
     message: Message,
     session_factory: async_sessionmaker,
     mongo_repo: RawMessageRepository,
+    command: CommandObject,
 ) -> None:
     if message.from_user is None:
         await message.answer("Не удалось определить пользователя.")
         return
+    start_payload = (command.args or "").strip()[:64] or None
+    lead = None
     async with session_factory() as session:
         async with session.begin():
-            await ticket_service.get_or_create_user(
+            user = await ticket_service.get_or_create_user(
                 session,
                 telegram_id=message.from_user.id,
                 username=message.from_user.username,
             )
+            await funnel_service.apply_user_first_touch(session, user, start_payload=start_payload)
+            try:
+                lead = await funnel_service.ensure_lead_session(
+                    session, user=user, channel_id=user.first_channel_id
+                )
+            except RuntimeError:
+                lead = None
+            if lead is not None:
+                await funnel_service.advance_funnel_until_block(session, lead, message)
     await _log_bot(
         mongo_repo,
         "start",
         user_telegram_id=message.from_user.id,
-        meta={"command": "/start", "username": message.from_user.username},
+        meta={
+            "command": "/start",
+            "username": message.from_user.username,
+            "start_payload": start_payload,
+        },
     )
-    await message.answer(
-        "Привет. Отправьте текст сообщения — будет создана заявка в диспетчерской.\n"
-        "Команды: /my — ваши заявки (кнопки), /ticket N — карточка, /reply N текст — сообщение администратору по заявке, "
-        "ответьте на сообщение бота с #N или на ответ админа из переписки.\n"
-        "Админ-панель: веб /app/"
-    )
+    if lead is None:
+        await message.answer(
+            "Привет. Отправьте текст сообщения — будет создана заявка в диспетчерской.\n"
+            "Команды: /my — ваши заявки (кнопки), /ticket N — карточка, /reply N текст — сообщение администратору по заявке, "
+            "ответьте на сообщение бота с #N или на ответ админа из переписки.\n"
+            "Админ-панель: веб /app/"
+        )
 
 
 @router.message(Command("help"))
@@ -279,6 +296,32 @@ async def on_text(
                 )
                 await message.answer(f"Сообщение по заявке #{ticket_id} отправлено администратору.")
                 return
+
+    async with session_factory() as session:
+        lead_text = await funnel_service.lead_awaiting_text_input(session, message.from_user.id)
+        if lead_text is not None:
+            async with session.begin():
+                lead_reload = await funnel_service.get_lead_session_by_id(session, lead_text.id)
+                if lead_reload is not None:
+                    await funnel_service.handle_question_text_answer(
+                        session, lead=lead_reload, text=text_body, message=message
+                    )
+            await _log_bot(
+                mongo_repo,
+                "funnel_text_answer",
+                user_telegram_id=message.from_user.id,
+                meta={"lead_session_id": lead_text.id},
+            )
+            return
+
+    async with session_factory() as session:
+        if await funnel_service.blocking_funnel_active(session, message.from_user.id):
+            await message.answer(
+                "Сначала выберите вариант кнопкой в сообщении выше, ответьте текстом на вопрос бота "
+                "или завершите запись на слот. Новая заявка из текста будет доступна после шага воронки. "
+                "/start — начать заново."
+            )
+            return
 
     if not await ticket_creation_throttle.allow(message.from_user.id):
         await message.answer("Подождите несколько секунд перед созданием следующей заявки.")

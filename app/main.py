@@ -19,6 +19,7 @@ from app.bot.dispatcher import build_bot, build_dispatcher
 from app.config import get_settings
 from app.db.session import create_engine, create_session_factory
 from app.mongo.repository import RawMessageRepository
+from app.services import funnel_service
 from app.workers.pg_listen import consume_ticket_events_queue, run_ticket_events_listener
 
 logging.basicConfig(level=logging.INFO)
@@ -66,6 +67,8 @@ async def lifespan(app: FastAPI):
     consume_task: asyncio.Task | None = None
     notify_stop: asyncio.Event | None = None
     notify_queue: asyncio.Queue[str] | None = None
+    funnel_stop = asyncio.Event()
+    funnel_sched_task: asyncio.Task | None = None
 
     app.state.bot = None
     app.state.dispatcher = None
@@ -119,7 +122,30 @@ async def lifespan(app: FastAPI):
         )
         logger.info("PostgreSQL ticket_events listener started.")
 
+    if settings.bot_token:
+        async def _funnel_sched_loop() -> None:
+            while not funnel_stop.is_set():
+                try:
+                    n = await funnel_service.process_due_scheduled(session_factory, app.state.bot)
+                    if n:
+                        logger.info("Funnel follow-ups sent: %s", n)
+                except Exception:
+                    logger.exception("funnel scheduler tick")
+                try:
+                    await asyncio.wait_for(funnel_stop.wait(), timeout=60.0)
+                except asyncio.TimeoutError:
+                    continue
+                break
+
+        funnel_sched_task = asyncio.create_task(_funnel_sched_loop(), name="funnel-scheduler")
+
     yield
+
+    funnel_stop.set()
+    if funnel_sched_task is not None:
+        funnel_sched_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await funnel_sched_task
 
     if notify_stop is not None:
         notify_stop.set()

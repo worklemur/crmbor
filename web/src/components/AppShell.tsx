@@ -29,6 +29,18 @@ export default function AppShell({ children }: { children?: ReactNode }) {
           <NavLink to="/bot-log" className={navCls}>
             Лог бота
           </NavLink>
+          <NavLink to="/channels" className={navCls}>
+            Каналы
+          </NavLink>
+          <NavLink to="/calendar" className={navCls}>
+            Календарь
+          </NavLink>
+          <NavLink to="/bookings" className={navCls}>
+            Записи на слоты
+          </NavLink>
+          <NavLink to="/funnel" className={navCls}>
+            Воронка
+          </NavLink>
         </nav>
         <button
           type="button"

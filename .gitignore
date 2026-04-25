@@ -45,6 +45,7 @@ docker-compose.override.yml
 
 # прочий мусор в корне при разработке
 *.log
+.cursor/
 
 
 example.txt
